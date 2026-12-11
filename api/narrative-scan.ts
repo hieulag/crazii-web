@@ -7,7 +7,7 @@
  * GET  /api/narrative-scan?action=latest    → kết quả scan gần nhất
  * GET  /api/narrative-scan?action=watchlist → token tiềm năng active
  * GET  /api/narrative-scan?action=history   → 7 ngày lịch sử (6 scan/ngày)
- * POST /api/narrative-scan                  → trigger scan mới (không cần auth)
+ * POST /api/narrative-scan                  → trigger scan mới (cần header x-scan-key)
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -265,6 +265,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Cron-job.org gọi GET hoặc POST đều trigger scan mới
   if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  // Scan chỉ cho phép khi header x-scan-key khớp biến môi trường NARRATIVE_SCAN_KEY
+  const expectedKey = process.env.NARRATIVE_SCAN_KEY;
+  const providedKey = req.headers['x-scan-key'];
+  if (!expectedKey || providedKey !== expectedKey) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
   }
 
   // Chống bị gọi dồn dập: GET (cron/monitor) tối thiểu 30 phút, POST (nút Scan) tối thiểu 2 phút

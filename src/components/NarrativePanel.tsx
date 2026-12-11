@@ -209,7 +209,6 @@ export default function NarrativePanel({ onSelectCoin }: Props) {
   const [scan, setScan]       = useState<NarrativeScanData | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [scanning, setScanning] = useState(false);
   const [activeView, setActiveView] = useState<'latest' | 'all' | 'history'>('latest');
   const [error, setError]     = useState<string | null>(null);
 
@@ -237,22 +236,6 @@ export default function NarrativePanel({ onSelectCoin }: Props) {
     loadLatest();
     loadHistory();
   }, [loadLatest, loadHistory]);
-
-  const handleScan = async () => {
-    setScanning(true);
-    setError(null);
-    try {
-      const r = await fetch('/api/narrative-scan', { method: 'POST' });
-      const j = await r.json();
-      if (!j.ok) throw new Error(j.error ?? 'Scan failed');
-      await loadLatest();
-      await loadHistory();
-    } catch (e: any) {
-      setError(e.message ?? 'Scan thất bại');
-    } finally {
-      setScanning(false);
-    }
-  };
 
   const handleSelectCoin = (symbol: string) => {
     onSelectCoin?.(symbol);
@@ -287,21 +270,6 @@ export default function NarrativePanel({ onSelectCoin }: Props) {
             {healthBadge(scan.marketHealth).emoji} Market {healthBadge(scan.marketHealth).label}
           </div>
         )}
-
-        <button
-          onClick={handleScan}
-          disabled={scanning}
-          style={{
-            marginLeft: 'auto', padding: '6px 14px', borderRadius: 8,
-            background: scanning ? '#1e293b' : '#3b82f6',
-            color: '#fff', border: 'none', cursor: scanning ? 'not-allowed' : 'pointer',
-            fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6,
-          }}
-        >
-          {scanning ? (
-            <><span style={{ animation: 'spin 1s linear infinite', display: 'inline-block' }}>⏳</span> Đang scan...</>
-          ) : '🔄 Scan ngay'}
-        </button>
       </div>
 
       {error && (

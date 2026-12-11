@@ -61,22 +61,6 @@ export async function getNarrativeWatchlist(): Promise<NarrativeWatchlist | null
   }
 }
 
-/** Trigger narrative scan thủ công (dành cho admin) */
-export async function triggerNarrativeScan(): Promise<{
-  ok: boolean;
-  marketHealth?: string;
-  topNarratives?: Array<{ name: string; change4h: string; potentialTokens: string[] }>;
-  allPotentialCoins?: string[];
-  error?: string;
-}> {
-  try {
-    const res = await fetch('/api/narrative-scan', { method: 'POST' });
-    return await res.json();
-  } catch (err) {
-    return { ok: false, error: String(err) };
-  }
-}
-
 /** Format % thay đổi narrative để hiển thị */
 export function formatNarrativeChange(change: number): string {
   const sign = change >= 0 ? '+' : '';
