@@ -267,6 +267,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
+  // Chống bị gọi dồn dập: GET (cron/monitor) tối thiểu 30 phút, POST (nút Scan) tối thiểu 2 phút
+  const minGapSec = req.method === 'GET' ? 30 * 60 : 2 * 60;
+  const last = await col.findOne({}, { sort: { scanTime: -1 } });
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (last && nowSec - last.scanTime < minGapSec) {
+    return res.json({
+      ok: true,
+      skipped: true,
+      reason: 'Scan gần đây còn mới, bỏ qua',
+      scanTime: last.scanTime,
+      retryAfterSec: minGapSec - (nowSec - last.scanTime),
+      marketHealth: last.marketHealth,
+    });
+  }
+
   try {
     const t0 = Date.now();
     console.log('[Narrative] Scan started');
